@@ -164,10 +164,10 @@ const workExperiences = {
       }
     },
     {
-      role: "Software Developer",
+      role: "Machine Learning Trainee",
       company: "Indian Servers",
       companylogo: `${process.env.PUBLIC_URL}/isa.png`,
-      date: "Feb 2021 - Jul 2021",
+      date: "Mar 2021 - Jun 2021",
       desc: "Built a public-safety Progressive Web App with real-time incident reporting and community alerts, deployed on AWS."
     },
     {
