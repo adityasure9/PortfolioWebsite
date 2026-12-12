@@ -210,7 +210,11 @@ const bigProjects = {
       projectDesc: "Full-stack MERN store with user accounts (bcrypt and JWT cookies), a searchable product catalog, a saved cart, Stripe Checkout payments and order history. Responsive on phones and desktops, with API tests on an in-memory MongoDB.",
       footerLink: [
         {
-          name: "View Project",
+          name: "Live Demo",
+          url: "https://adityasure.netlify.app/shop/"
+        },
+        {
+          name: "View Code",
           url: "https://github.com/adityasure9/Ecommerce"
         }
       ]

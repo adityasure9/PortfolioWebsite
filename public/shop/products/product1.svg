@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<defs><radialGradient id="g" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dbe7f3"/></radialGradient>
+<filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-opacity="0.18"/></filter></defs>
+<rect width="400" height="400" fill="url(#g)"/>
+<g filter="url(#s)">
+    <rect x="90" y="170" width="220" height="130" rx="65" fill="#f4f6f8" stroke="#c9d1d9" stroke-width="3"/>
+    <rect x="98" y="225" width="204" height="4" fill="#c9d1d9"/>
+    <circle cx="200" cy="262" r="5" fill="#2ecc71"/>
+    <g transform="translate(130 95) rotate(-18)"><ellipse cx="0" cy="0" rx="34" ry="40" fill="#1f2937"/><rect x="-12" y="25" width="24" height="70" rx="12" fill="#1f2937"/><ellipse cx="-6" cy="-8" rx="14" ry="16" fill="#374151"/></g>
+    <g transform="translate(270 95) rotate(18)"><ellipse cx="0" cy="0" rx="34" ry="40" fill="#1f2937"/><rect x="-12" y="25" width="24" height="70" rx="12" fill="#1f2937"/><ellipse cx="6" cy="-8" rx="14" ry="16" fill="#374151"/></g></g>
+</svg>

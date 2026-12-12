@@ -22,6 +22,10 @@ Set `display: false` on a section to hide it. Logos and project images live in [
 
 Page title, description and social-sharing tags are in [`public/index.html`](public/index.html).
 
+## Hosted project demos
+
+[`public/shop/`](public/shop) is the live demo of the [Ecommerce](https://github.com/adityasure9/Ecommerce) project, served at https://adityasure.netlify.app/shop/. It is a built copy: to update it, run `npm run build:demo` in that repo's `client/` folder and replace `public/shop/` with the contents of `client/dist-demo/`.
+
 ## Running locally
 
 Requires Node.js 18 or newer.
