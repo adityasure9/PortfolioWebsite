@@ -147,26 +147,32 @@ const workExperiences = {
   display: true,
   experience: [
     {
-      role: "Software Engineer",
-      company: "One Community Global",
-      companylogo: `${process.env.PUBLIC_URL}/ocg.jpg`,
-      date: "Jul 2024 - Present",
-      desc: "Contributing to a global non-profit organization by developing and maintaining a large-scale open-source project aimed at creating a sustainable future. As a lead developer, I enhanced application scalability, reliability, and user experience.",
-      
+      role: "Software Dev Engineer I",
+      company: "Amazon",
+      companylogo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Amazon_icon.svg/250px-Amazon_icon.svg.png",
+      date: "Dec 2024 - Present",
+      desc: "Building LLM batch pipelines, an internal review web app with an LLM assistant, and model inference benchmarks for Alexa for Shopping (formerly Rufus). Before that, search autocomplete infrastructure across AWS regions."
     },
     {
-      role: "Web Developer",
+      role: "Software Engineer — Open Source Contributor",
+      company: "One Community Global",
+      companylogo: `${process.env.PUBLIC_URL}/ocg.jpg`,
+      date: "Jul 2024 - Dec 2024",
+      desc: "Built features and fixed reliability issues in the HGNv2 web app (React, Node.js, MongoDB) for a global non-profit's open-source project, and automated its Azure deployments."
+    },
+    {
+      role: "Software Developer",
       company: "Indian Servers",
       companylogo: `${process.env.PUBLIC_URL}/isa.png`,
       date: "Feb 2021 - Jul 2021",
-      desc: "Worked on a cutting-edge public safety Progressive Web Application (PWA), utilizing machine learning and cloud technologies to enhance public safety measures and user engagement."
+      desc: "Built a public-safety Progressive Web App with real-time incident reporting and community alerts, deployed on AWS."
     },
     {
-      role: "Software Developer Intern (AR Focus)",
-      company: "Facebook School of Innovation",
+      role: "AR Open Program Student",
+      company: "The School of Innovation from Facebook",
       companylogo: `${process.env.PUBLIC_URL}/siiff.jpg`,
-      date: "Feb 2020 - Jul 2020",
-      desc: "Developed interactive AR experiences for a leading e-commerce brand, focusing on enhancing user engagement through innovative technology solutions."
+      date: "Mar 2020 - Jun 2020",
+      desc: "Spark AR program run by Pupilfirst: built an AR game filter for Chumbak with a teammate in Spark AR Studio."
     }
   ]
 };
