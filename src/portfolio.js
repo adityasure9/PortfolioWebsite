@@ -207,7 +207,7 @@ const bigProjects = {
     {
       image: `${process.env.PUBLIC_URL}/e.jpg`,
       projectName: "E-commerce Website",
-      projectDesc: "Developed a full-stack e-commerce platform with features like user authentication, product listings, shopping cart, and order management. Integrated payment gateways and ensured a responsive design for an optimal user experience across devices.",
+      projectDesc: "Full-stack MERN store with user accounts (bcrypt and JWT cookies), a searchable product catalog, a saved cart, Stripe Checkout payments and order history. Responsive on phones and desktops, with API tests on an in-memory MongoDB.",
       footerLink: [
         {
           name: "View Project",
