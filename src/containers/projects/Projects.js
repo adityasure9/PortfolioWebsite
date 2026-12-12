@@ -15,6 +15,9 @@ export default function Projects() {
   const {isDark} = useContext(StyleContext);
 
   useEffect(() => {
+    if (!openSource.display) {
+      return;
+    }
     const getRepoData = () => {
       fetch(`${process.env.PUBLIC_URL}/profile.json`)
         .then(result => {

@@ -72,9 +72,8 @@
   font-size: 25px;
   text-align: center;
   font-weight: 700;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .experience-roundedimg {
@@ -116,6 +115,19 @@
   text-align: center;
 }
 
+.experience-link {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  font-weight: 600;
+  color: $buttonColor;
+  text-decoration: none;
+}
+
+.experience-link:hover {
+  text-decoration: underline;
+}
+
 .experience-text-details {
   padding: 1.5rem;
   margin-top: 2rem;
@@ -129,7 +141,7 @@
     font-size: 22px;
   }
   .experience-text-company {
-    font-size: 22px;
+    font-size: 20px;
   }
   .experience-text-date {
     font-size: 18px;
@@ -153,4 +165,8 @@
   .experience-text-desc {
     font-size: 16px;
   }
+}
+
+.experience-card-dark .experience-link {
+  color: #9fa8da;
 }

@@ -78,6 +78,16 @@ export default function ExperienceCard({cardInfo, isDark}) {
         <ul>
           <GetDescBullets descBullets={cardInfo.descBullets} isDark={isDark} />
         </ul>
+        {cardInfo.link && (
+          <a
+            className="experience-link"
+            href={cardInfo.link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {cardInfo.link.name} &rarr;
+          </a>
+        )}
       </div>
     </div>
   );

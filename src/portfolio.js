@@ -2,7 +2,7 @@ import emoji from "react-easy-emoji";
 import splashAnimation from "./assets/lottie/splashAnimation";
 
 const splashScreen = {
-  enabled: true,
+  enabled: false,
   animation: splashAnimation,
   duration: 2000
 };
@@ -13,10 +13,9 @@ const illustration = {
 
 const greeting = {
   username: "Aditya Sure",
-  title: "Hello, I'm Aditya",
-  subTitle: emoji(
-    "👋 I’m a Software Engineer specializing in Full-Stack Development and Cloud Computing ☁️. I create sleek frontends and scalable backends, turning ideas into impactful digital solutions 💼. With a strong Computer Science background 🎓 and a passion for problem-solving, I’m always ready to innovate 🚀."
-  ),
+  title: "Hi, I'm Aditya",
+  subTitle:
+    "I'm a Software Dev Engineer at Amazon, where I build LLM pipelines, tools and inference benchmarks for Alexa for Shopping. Before Amazon, I built full-stack web apps with React and Node.js, including open-source work for One Community Global. M.S. in Computer Science, University of Florida.",
   resumeLink:
     "https://drive.google.com/file/d/1r_In65hCTrJepJG4ssEUtx-ditoP5oFc/view?usp=drive_link",
   displayGreeting: true
@@ -31,12 +30,12 @@ const socialMediaLinks = {
 };
 
 const skillsSection = {
-  title: "Expertise",
-  subTitle: "FULL STACK DEVELOPER WITH A FOCUS ON MODERN TECHNOLOGIES",
+  title: "Skills",
+  subTitle: "LLM systems, backend services and full-stack web apps",
   skills: [
-    emoji("⚡ Build interactive user interfaces using React.js, Redux, and Angular."),
-    emoji("⚡ Design scalable backend services with Node.js, Python (Flask, Django), and Java (Spring Boot)."),
-    emoji("⚡ Leverage cloud platforms like AWS, Azure, and GCP for deployment and scalability ☁️."),
+    emoji("⚡ LLM systems on AWS: batch inference pipelines, LLM-assisted internal tools and model benchmarking"),
+    emoji("⚡ Full-stack web apps with React, Redux and Angular on the front end, and Node.js, Python (Flask, Django) and Java (Spring Boot) on the back end"),
+    emoji("⚡ Cloud deployment and automation on AWS, Azure and GCP")
   ],
   softwareSkills: [
     {
@@ -125,7 +124,7 @@ const educationInfo = {
 };
 
 const techStack = {
-  viewSkillBars: true,
+  viewSkillBars: false,
   experience: [
     {
       Stack: "Frontend",
@@ -149,7 +148,7 @@ const workExperiences = {
     {
       role: "Software Dev Engineer I",
       company: "Amazon",
-      companylogo: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Amazon_icon.svg/250px-Amazon_icon.svg.png",
+      companylogo: `${process.env.PUBLIC_URL}/amazon.png`,
       date: "Dec 2024 - Present",
       desc: "Building LLM batch pipelines, an internal review web app with an LLM assistant, and model inference benchmarks for Alexa for Shopping (formerly Rufus). Before that, search autocomplete infrastructure across AWS regions."
     },
@@ -158,7 +157,11 @@ const workExperiences = {
       company: "One Community Global",
       companylogo: `${process.env.PUBLIC_URL}/ocg.jpg`,
       date: "Jul 2024 - Dec 2024",
-      desc: "Built features and fixed reliability issues in the HGNv2 web app (React, Node.js, MongoDB) for a global non-profit's open-source project, and automated its Azure deployments."
+      desc: "Built features and fixed reliability issues in the HGNv2 web app (React, Node.js, MongoDB) for a global non-profit's open-source project, and automated its Azure deployments.",
+      link: {
+        name: "Featured by One Community Global",
+        url: "https://onecommunityglobal.org/one-community-welcomes-aditya-sure-to-the-software-development-team/"
+      }
     },
     {
       role: "Software Developer",
@@ -183,28 +186,32 @@ const openSource = {
 };
 
 const bigProjects = {
-  title: "Major Projects",
-  subtitle: "Highlighted Projects that Showcase My Skills and Experience",
+  title: "Projects",
+  subtitle: "Selected work from open source and personal projects",
   projects: [
     {
-      image: `${process.env.PUBLIC_URL}/hgn.jpeg`, // Replace with the actual URL of the project image
+      image: `${process.env.PUBLIC_URL}/hgn.jpeg`,
       projectName: "Highest Good Network (HGNv2) React App",
       projectDesc: "Led the development of key features in the HGNv2 React App, improving user experience and system stability. Managed CI/CD pipelines, resolved critical bugs, and integrated Sentry.io for enhanced error tracking.",
       footerLink: [
         {
           name: "View Project",
-          url: "https://github.com/OneCommunityGlobal/HighestGoodNetworkApp" // Replace with the actual URL of the project
+          url: "https://github.com/OneCommunityGlobal/HighestGoodNetworkApp"
+        },
+        {
+          name: "One Community's Post",
+          url: "https://onecommunityglobal.org/one-community-welcomes-aditya-sure-to-the-software-development-team/"
         }
       ]
     },
     {
-      image: `${process.env.PUBLIC_URL}/e.jpg`, // Replace with the actual URL of the project image
+      image: `${process.env.PUBLIC_URL}/e.jpg`,
       projectName: "E-commerce Website",
       projectDesc: "Developed a full-stack e-commerce platform with features like user authentication, product listings, shopping cart, and order management. Integrated payment gateways and ensured a responsive design for an optimal user experience across devices.",
       footerLink: [
         {
           name: "View Project",
-          url: "https://github.com/adityasure9/Ecommerce" 
+          url: "https://github.com/adityasure9/Ecommerce"
         }
       ]
     }
@@ -322,8 +329,8 @@ const resumeSection = {
 };
 
 const contactInfo = {
-  title: emoji("Contact Me ☎️"),
-  subtitle: "If you need to get in touch, you can contact me here.",
+  title: "Get in Touch",
+  subtitle: "Email is the best way to reach me. I'm also on LinkedIn and GitHub.",
   email_address: "adityasure980@gmail.com"
 };
 
