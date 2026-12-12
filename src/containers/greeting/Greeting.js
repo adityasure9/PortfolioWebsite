@@ -37,13 +37,14 @@ export default function Greeting() {
               <SocialMedia />
               <div className="button-greeting-div">
                 <Button text="Contact me" href="#contact" />
-                <Button
+                {greeting.resumeLink && (
+                  <Button
                     text="View my Resume"
-                    href="https://drive.google.com/file/d/1r_In65hCTrJepJG4ssEUtx-ditoP5oFc/view?usp=drive_link"
-                    newTab={true}  // Opens in a new tab
+                    href={greeting.resumeLink}
+                    newTab={true}
                     className="download-link-button"
-                    
-                />
+                  />
+                )}
                 
               </div>
             </div>
