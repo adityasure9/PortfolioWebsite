@@ -198,21 +198,6 @@ const bigProjects = {
       ]
     },
     {
-      image: `${process.env.PUBLIC_URL}/ep.jpg`,
-      projectName: "Artist Website: Emmanuel Pandula",
-      projectDesc: "Official website for Telugu Christian music artist Emmanuel Pandula: a live-performance video hero, latest releases, a photo gallery and a booking call to action. Hand-written HTML, CSS and JavaScript; cut the hero video from 83 MB to 4.9 MB so the page loads fast on phones.",
-      footerLink: [
-        {
-          name: "Live Site",
-          url: "https://emmanuelpandula.netlify.app/"
-        },
-        {
-          name: "View Code",
-          url: "https://github.com/adityasure9/music"
-        }
-      ]
-    },
-    {
       image: `${process.env.PUBLIC_URL}/e.jpg`,
       projectName: "E-commerce Website",
       projectDesc: "Full-stack MERN store with user accounts (bcrypt and JWT cookies), a searchable product catalog, a saved cart, Stripe Checkout payments and order history. Responsive on phones and desktops, with API tests on an in-memory MongoDB.",
