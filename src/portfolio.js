@@ -164,13 +164,6 @@ const workExperiences = {
       }
     },
     {
-      role: "Software Developer",
-      company: "Indian Servers",
-      companylogo: `${process.env.PUBLIC_URL}/isa.png`,
-      date: "Feb 2021 - Jul 2021",
-      desc: "Built a public-safety Progressive Web App with real-time incident reporting and community alerts, deployed on AWS."
-    },
-    {
       role: "AR Open Program Student",
       company: "The School of Innovation from Facebook",
       companylogo: `${process.env.PUBLIC_URL}/siiff.jpg`,
