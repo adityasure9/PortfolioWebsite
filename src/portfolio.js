@@ -211,6 +211,17 @@ const bigProjects = {
           url: "https://github.com/adityasure9/Ecommerce"
         }
       ]
+    },
+    {
+      image: `${process.env.PUBLIC_URL}/phoenix.jpg`,
+      projectName: "Phoenix",
+      projectDesc: "A 3D phoenix made of 64,000 light particles that you can turn, burn and hatch again, from egg to ash. Raw WebGL2 with no libraries. My idea and direction, coded with Claude.",
+      footerLink: [
+        {
+          name: "Live Demo",
+          url: "https://adityasure.netlify.app/phoenix/"
+        }
+      ]
     }
   ],
   display: true
