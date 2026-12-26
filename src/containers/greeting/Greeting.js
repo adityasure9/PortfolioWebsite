@@ -8,6 +8,7 @@ import SocialMedia from "../../components/socialMedia/SocialMedia";
 import Button from "../../components/button/Button";
 import { illustration, greeting } from "../../portfolio";
 import StyleContext from "../../contexts/StyleContext";
+import { Wave } from "../../components/easterEggs/EasterEggs";
 
 export default function Greeting() {
   const { isDark } = useContext(StyleContext);
@@ -23,7 +24,7 @@ export default function Greeting() {
           <div className="greeting-text-div">
             <div>
               <h1 className={isDark ? "dark-mode greeting-text" : "greeting-text"}>
-                {greeting.title} <span className="wave-emoji">{emoji("👋")}</span>
+                {greeting.title} <Wave><span className="wave-emoji">{emoji("👋")}</span></Wave>
               </h1>
               <p
                 className={

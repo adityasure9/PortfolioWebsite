@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Marble Tower</title>
+<meta name="claude:search" content="A 3D marble machine that never stops. Glass marbles climb a screw lift, roll down brass rails, swirl round a funnel, hop along chime bars and go through a loop. Drag to turn the tower, pinch to zoom, drop in more marbles, or ride one round the track. White plaster tower on tangerine, a perpetual marble run and kinetic toy.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@500;700&display=swap">
+<style>
+/* A white plaster tower on one tangerine field, brass rails, glass marbles as the only other colour. Night: the same set with the lamps down. */
+:root{color-scheme:light;--c1:#ff9a4d;--c2:#f0661c;--c3:#c9430c;--ink:#2d0d04;--panel:#fff6ea;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--c1:#7a2a3f;--c2:#43132c;--c3:#1d0717;--ink:#2d0d04;--panel:#ffe9d2;--on:#ffe9d2}}
+:root[data-theme=dark]{color-scheme:dark;--c1:#7a2a3f;--c2:#43132c;--c3:#1d0717;--ink:#2d0d04;--panel:#ffe9d2;--on:#ffe9d2}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:radial-gradient(120% 75% at 50% 34%,var(--c1),var(--c2) 58%,var(--c3));color:var(--on);font:500 16px/1.4 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+canvas:active{cursor:grabbing}
+canvas:focus-visible{box-shadow:inset 0 0 0 3px var(--panel)}
+header{position:fixed;left:20px;right:20px;top:calc(14px + env(safe-area-inset-top,0px));pointer-events:none}
+h1{font:400 clamp(32px,8vw,46px)/1 "Bagel Fat One",Figtree,system-ui,sans-serif;margin:0}
+#say{margin:6px 0 0;max-width:22em}
+header{text-shadow:0 1px 10px var(--c3)}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;width:max-content;max-width:calc(100% - 24px)}
+button{font:700 16px/1 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:0;border-radius:999px;min-height:50px;padding:0 17px;cursor:pointer;white-space:nowrap}
+button.main{background:var(--ink);color:#fff6ea}
+button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}
+button:disabled{opacity:.6;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:430px){nav{gap:6px}button{padding:0 14px;font-size:15px}}@media(max-width:350px){button{padding:0 10px;font-size:14px}}
+.by{position:fixed;right:20px;top:calc(8px + env(safe-area-inset-top,0px));max-width:112px;text-align:right;margin:0;font:500 14px/1.4 Figtree,system-ui,sans-serif;z-index:5}.by a{color:inherit;display:inline-block;padding:8px 0}</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" role="img" aria-label="A white marble tower. Glass marbles ride a lift to the top and roll down brass rails, over and over."></canvas>
+<header><h1>Marble Tower</h1><p id="say">Setting it up</p></header><p class="by"><a href="/">Aditya Sure</a>, built with Claude</p>
+<nav id="nav" hidden aria-label="Controls">
+<button class="main" id="add">Drop a marble</button><button id="ride" aria-pressed="false">Ride</button><button id="stop" aria-pressed="false">Pause</button><button id="snd" aria-pressed="false">Sound</button>
+</nav>
+<script type="module">
+const $=i=>document.getElementById(i),say=t=>$('say').textContent=t;
+let THREE;
+try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js');start()}catch(e){console.error(e);$('nav').hidden=true;say('This needs 3D graphics, and they did not start here. Try another browser.')}
+
+function start(){
+const {Vector3:V3,Quaternion,Color}=THREE,{PI,sin,cos,min,max,sqrt,abs,exp,floor}=Math,TAU=2*PI,clamp=(v,a,b)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t,v3=(x,y,z)=>new V3(x,y,z);
+const R=.25,G=14,A0=PI/2,MAX=12;                 // marble radius, gravity, the side where the lift opens, most marbles at once
+const LO=.70,HI=10.25,PITCH=1,LIFT=1.15,RL=.42;  // the screw lift
+const pol=(r,a,y)=>v3(r*cos(a),y,r*sin(a));
+
+/* ---------- the track: one closed line that the marble's middle follows ----------
+   kind: 0 rail, 1 lift, 2 bowl, 3 in the air. fix: a set speed there, or 0 where gravity decides */
+const raw=[],bars=[];let soft=0;
+const add=(p,kind,fix=0)=>raw.push({p,kind,fix,soft});
+const curve=(pts,kind,fix=0)=>{const c=new THREE.CatmullRomCurve3(pts,false,'centripetal'),n=Math.ceil(c.getLength()/.04);for(let i=1;i<=n;i++)add(c.getPointAt(i/n),kind,fix)};
+const sweep=(a0,a1,n,f,kind)=>{for(let i=1;i<=n;i++)add(f(i/n,mix(a0,a1,i/n)),kind)};
+const ease=t=>t*t*(3-2*t);
+for(let y=LO;y<=HI;y+=.04)add(pol(RL,A0,y),1,LIFT);
+soft=1;
+curve([pol(RL,A0,HI),pol(RL+.10,A0,HI+.13),pol(RL+.34,A0,HI+.17),pol(1.1,A0+.02,HI+.10)],0,LIFT);
+curve([pol(1.1,A0+.02,HI+.10),pol(1.6,A0+.12,HI+.0),pol(2.05,A0+.36,HI-.11),pol(2.3,A0+.75,HI-.22)],0);
+const AF=A0+TAU-.62,YF=9.12,CR=2.4,F0=.92,F1=.15,C=pol(CR,AF,0);  // the bowl
+sweep(A0+.75,AF,300,(t,a)=>{soft=t<.16;return pol(mix(2.3,CR+F0,ease(clamp((t-.62)/.38,0,1))),a,mix(HI-.22,YF,t))},0);
+const bowl=q=>YF-.105*(1/q-1/F0),turns=4.4;
+for(let i=1;i<=700;i++){const t=i/700,q=F0*Math.pow(F1/F0,t),f=AF+t*turns*TAU;add(v3(C.x+q*cos(f),bowl(q),C.z+q*sin(f)),2)}
+const YB=bowl(F1),AR=AF+.95,YR=YB-1.0;
+{const e=raw[raw.length-1].p;soft=1;curve([e.clone(),v3(mix(e.x,C.x,.7),YB-.22,mix(e.z,C.z,.7)),v3(C.x,YB-.46,C.z),pol(CR,AF+.05,YB-.70),pol(CR-.02,AF+.22,YB-.86),pol(CR-.05,AF+.5,YB-.93),pol(2.3,AR,YR)],0);soft=0}
+// hops: fly from bar to bar. The angle runs evenly with time, the height is a true throw
+const hop=(a0,y0,a1,y1,up)=>{const v=sqrt(2*G*up),T=v/G+sqrt(2*(up+y0-y1)/G),n=Math.ceil(T/.012),w=2.3*(a1-a0)/T;for(let i=1;i<=n;i++){const t=T*i/n;add(pol(2.3,mix(a0,a1,i/n),y0+v*t-G*t*t/2),3,Math.hypot(w,v-G*t))}};
+const N=7,DA=.42,DY=.35;let a=AR+.36,y=YR-.55;hop(AR,YR,a,y,.0001);
+for(let i=0;i<N;i++){bars.push({a,y,at:raw.length-1,i});const l=i===N-1;hop(a,y,a+DA,y-DY,.42);a+=DA;y-=DY}
+const YL=1.42,RLoop=.74,AL=A0+2*TAU+.02;               // down fast, then the loop
+sweep(a,AL,260,(t,b)=>pol(2.3,b,y-(y-YL)*(t<.86?1-Math.pow(1-t/.93,1.35)*.985:1-Math.pow(1-t/.93<0?0:1-t/.93,1.35)*.985)),0);
+{const B=raw[raw.length-1].p.clone(),t=v3(-sin(AL),0,cos(AL)),e=v3(cos(AL),0,sin(AL));for(let i=1;i<=150;i++){const f=TAU*i/150;add(B.clone().addScaledVector(t,RLoop*sin(f)).addScaledVector(e,.68*ease(i/150)).add(v3(0,RLoop*(1-cos(f)),0)),0)}}
+const AE=A0+3*TAU-.62;sweep(AL,AE,330,(t,b)=>{soft=t>.8;return pol(mix(2.98,1.95,ease(t)),b,mix(YL,.93,t))},0);soft=1;
+curve([pol(1.95,AE,.93),pol(1.72,AE+.33,.885),pol(1.28,A0-.05+3*TAU,.84),pol(.86,A0,.78),pol(RL+.08,A0,.715),pol(RL,A0,LO)],0);
+
+/* even steps, then soften the joins (never across the hops) */
+const DS=.03;let S=[];{const q=raw,L=[0];for(let i=1;i<q.length;i++)L.push(L[i-1]+q[i].p.distanceTo(q[i-1].p));const n=floor(L[L.length-1]/DS);let j=0;for(let i=0;i<n;i++){const s=i*DS;while(L[j+1]<s)j++;const t=(s-L[j])/max(1e-6,L[j+1]-L[j]);S.push({p:q[j].p.clone().lerp(q[j+1].p,t),kind:q[j+1].kind,fix:q[j+1].fix,soft:q[j+1].soft});for(const b of bars)if(b.at===j&&!b.s)b.s=s}}
+const M=S.length,at=i=>S[(i%M+M)%M];
+for(let k=0;k<420;k++){const o=S.map(s=>s.p);S.forEach((s,i)=>{if(k>33&&!s.soft||s.kind===3||at(i-1).kind===3||at(i+1).kind===3||i<3||i>M-4)return;s.n=o[i].clone().multiplyScalar(2).add(o[i-1]).add(o[i+1]).multiplyScalar(.25)});for(const s of S)if(s.n){s.p=s.n;s.n=null}}
+const LEN=M*DS;
+S.forEach((s,i)=>{s.t=at(i+1).p.clone().sub(at(i-1).p).normalize()});
+S.forEach((s,i)=>{const m=s.kind===3?0:3;s.k=at(i+m).t.clone().sub(at(i-m).t).multiplyScalar(m?1/(2*m*DS):0)});
+const brake=i=>i>M-150?1.5:.17;
+const speed=(v,i,dt)=>{const s=S[i];if(s.fix)return s.fix;return max(.55,v+(-G*s.t.y*5/7-brake(i)*v)*dt)};
+{let v=LIFT,i=floor((HI-LO)/DS),p=i*DS;while(i<M){S[i].v=v;const dt=1/600;v=speed(v,i,dt);p+=v*dt;const n=floor(p/DS);for(let j=i+1;j<min(n,M);j++)S[j].v=v;i=n}for(const s of S)s.v=s.v||LIFT}
+/* the rail leans the way the marble presses: gravity plus the pull of the bend */
+const UP=v3(0,1,0);S.forEach(s=>{const f=s.k.clone().multiplyScalar(s.v*s.v).add(v3(0,G,0));f.addScaledVector(s.t,-f.dot(s.t));s.u=s.kind===1?pol(1,A0,0):f.normalize()});
+for(let k=0;k<130;k++){const o=S.map(s=>s.u);S.forEach((s,i)=>{s.u=o[i].clone().multiplyScalar(2).add(o[(i+1)%M]).add(o[(i+M-1)%M]);s.u.addScaledVector(s.t,-s.u.dot(s.t)).normalize()})}
+/* a slower, smoother copy of the line for the camera that rides along */
+const OVER=S.findIndex(s=>s.kind===0&&s.u.y<-.2),W=34,cam=S.map(()=>v3(0,0,0));{const sum=v3(0,0,0);for(let i=-W;i<=W;i++)sum.add(at(i).p);for(let i=0;i<M;i++){cam[i].copy(sum).multiplyScalar(1/(2*W+1));sum.add(at(i+W+1).p).sub(at(i-W).p)}}
+
+/* ---------- the stage ---------- */
+const cv=$('c'),gl=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'});
+gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.toneMapping=THREE.NeutralToneMapping;
+const scene=new THREE.Scene(),eye=new THREE.PerspectiveCamera(30,1,.05,120);
+const sun=new THREE.DirectionalLight(0xffffff,3),hemi=new THREE.HemisphereLight(0xffffff,0xff7a30,1),lamp=new THREE.PointLight(0xffc27a,0,14,1.6);
+sun.position.set(-7,17,11);sun.target.position.set(0,5,0);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=5;sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;Object.assign(sun.shadow.camera,{left:-7,right:7,top:8,bottom:-8.5,near:2,far:42});
+lamp.position.set(0,11.7,0);scene.add(sun,sun.target,hemi,lamp);
+const plaster=new THREE.MeshStandardMaterial({color:0xfff3e4,roughness:.62}),brass=new THREE.MeshStandardMaterial({color:0xffd27a,roughness:.22,metalness:1}),plum=new THREE.MeshPhysicalMaterial({color:0x5a1138,roughness:.32,clearcoat:1,clearcoatRoughness:.1,side:THREE.DoubleSide}),bowlM=new THREE.MeshPhysicalMaterial({color:0xfff3e4,roughness:.35,clearcoat:.6,side:THREE.DoubleSide});
+const still=[],put=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);still.push(o);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;scene.add(o);return o};
+const rod=(a,b,r,m)=>{const o=put(new THREE.CylinderGeometry(r,r,a.distanceTo(b),r>.06?28:10),m);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(UP,b.clone().sub(a).normalize());return o};
+/* floor: only the shadow is drawn, the colour is the page's own */
+const floorM=new THREE.ShadowMaterial({color:0x5c1400,opacity:.34}),fl=put(new THREE.CircleGeometry(40,48),floorM);fl.rotation.x=-PI/2;fl.castShadow=false;still.pop();
+/* base, posts, crown */
+const lathe=(pts,m,seg=72)=>put(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(...p)),seg),m);
+lathe([[0,0],[2.72,0],[2.78,.06],[2.78,.22],[2.74,.30],[2.64,.34],[0,.34]],plaster,96);
+lathe([[1.5,.34],[1.5,.42],[1.42,.46],[0,.46]],plaster);
+const RP=1.18,TOP=11.25;for(let i=0;i<4;i++){const b=A0+PI/4+i*PI/2;rod(pol(RP,b,.4),pol(RP,b,TOP),.085,plaster)}
+for(const h of[3.2,6.1,8.4]){const t=put(new THREE.TorusGeometry(RP,.055,10,64),plaster,0,h,0);t.rotation.x=PI/2}
+lathe([[0,TOP-.04],[1.36,TOP-.04],[1.42,TOP+.03],[1.36,TOP+.10],[.5,TOP+.30],[.16,TOP+.55],[.10,TOP+.86],[0,TOP+.95]],plaster);
+put(new THREE.SphereGeometry(.17,24,16),brass,0,TOP+1.08,0);
+/* the screw */
+const screw=new THREE.Group();scene.add(screw);{const r0=.10,r1=.60,n=floor((HI-LO+.9)/PITCH*48),pos=[],ix=[],ring=[[r0,0],[r1,0],[r1,-.05],[r0,-.05]];
+ for(let j=0;j<4;j++)for(let i=0;i<=n;i++){const f=i/48*TAU,h=i/48*PITCH,p=pos.length/3;for(const[r,d]of[ring[j],ring[(j+1)%4]])pos.push(r*cos(f),h+d,r*sin(f));if(i<n)ix.push(p,p+2,p+1,p+1,p+2,p+3)}
+ const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g2.setIndex(ix);g2.computeVertexNormals();const m=new THREE.Mesh(g2,plum);m.castShadow=m.receiveShadow=true;screw.add(m);const c=new THREE.Mesh(new THREE.CylinderGeometry(r0,r0,TOP-.3,20),plum);c.position.y=(TOP-.3)/2-.2;c.castShadow=true;screw.add(c);screw.position.y=LO-R-.0}
+/* two guides keep the marble from turning with the screw */
+for(const d of[-1,1])rod(pol(.72,A0+d*.40,1.05),pol(.72,A0+d*.40,HI-.1),.028,brass);
+rod(pol(.72,A0+PI,.4),pol(.72,A0+PI,TOP),.028,brass);
+/* rails: two brass tubes under the marble wherever the kind is 0 */
+class Line extends THREE.Curve{constructor(a,b,side){super();Object.assign(this,{a,b,side})}getPoint(t,o=v3()){const f=mix(this.a,this.b,t),i=floor(f),k=f-i,g=j=>{const s=at(j),q=v3().crossVectors(s.t,s.u);return s.p.clone().addScaledVector(s.u,-R*.80).addScaledVector(q,this.side*R*.74)};return o.copy(g(i)).lerp(g(i+1),k)}getPointAt(t,o){return this.getPoint(t,o)}getTangentAt(t,o){return this.getTangent(t,o)}}
+const runs=[];{let a=-1;for(let i=0;i<=M;i++){const on=i<M&&S[i].kind===0;if(on&&a<0)a=i;if(!on&&a>=0){runs.push([a,i-1]);a=-1}}}
+const railed=[];runs.forEach(([a,b],n)=>{if(n===0)a+=16;if(n===runs.length-1)b-=10;const bowlEnd=S[(a-1+M)%M].kind===2;if(bowlEnd)a+=36;railed.push([a,b]);for(const s of[-1,1]){put(new THREE.TubeGeometry(new Line(a,b,s),Math.ceil((b-a)/2.4),.036,7),brass);for(const e of[a,b]){const l=new Line(a,b,s);put(new THREE.SphereGeometry(.05,10,8),brass,...l.getPoint(e===a?0:1).toArray())}}
+ /* ties across the rails, and arms to the nearest post */
+ for(let i=a+8,c=0;i<b;i+=20,c++){const s=S[i],q=v3().crossVectors(s.t,s.u),m=s.p.clone().addScaledVector(s.u,-R*.80-.05);rod(m.clone().addScaledVector(q,-R*.74),m.clone().addScaledVector(q,R*.74),.022,brass);
+  if(c%3===1&&s.u.y>.55&&Math.hypot(m.x,m.z)>1.5){const w=Math.atan2(m.z,m.x);let best=null;for(let j=0;j<4;j++){const f=A0+PI/4+j*PI/2,d=abs(Math.atan2(sin(w-f),cos(w-f)));if(!best||d<best.d)best={d,f}}rod(m,pol(RP,best.f,m.y-.22),.03,plaster)}}});
+/* the bowl */
+lathe([[F1+.02,bowl(F1)-R-.32],[F1+.12,bowl(F1)-R+.02],...Array.from({length:26},(_,i)=>{const q=mix(F1+.16,F0+.10,i/25),d=.105/(q*q),n=1/sqrt(1+d*d);return[q+d*n*R*.6,bowl(q)-n*R]}),[F0+R+.10,YF-.06],[F0+R+.15,YF+.02]],bowlM,80).position.set(C.x,0,C.z);
+{const t=put(new THREE.TorusGeometry(F0+R+.15,.05,10,80),brass,C.x,YF+.03,C.z);t.rotation.x=PI/2;for(const h of[-.12])rod(pol(RP,A0-PI/4,YF-.55),v3(C.x-.0,YF-.55,C.z).lerp(pol(RP,A0-PI/4,YF-.55),.42),.05,plaster)}
+/* chime bars, longest first */
+const barG=new THREE.CylinderGeometry(.13,.13,1,20,1);barG.rotateZ(PI/2);
+bars.forEach(b=>{const m=new THREE.MeshStandardMaterial({color:0xf3f1ff,roughness:.16,metalness:1,emissive:0xfff0c0,emissiveIntensity:0}),w=1.22-b.i*.085,g=new THREE.Group();g.position.copy(pol(2.3,b.a,b.y-R-.13));g.rotation.y=-b.a;const o=new THREE.Mesh(barG,m);o.scale.x=w;o.castShadow=o.receiveShadow=true;g.add(o);for(const s of[-1,1]){const k=new THREE.Mesh(new THREE.SphereGeometry(.13,18,12),m);k.position.x=s*w/2;k.scale.x=.5;k.castShadow=true;g.add(k)}scene.add(g);Object.assign(b,{g,m,hit:9,y0:g.position.y});rod(pol(RP,b.a,b.y-R-.55),pol(2.3,b.a,b.y-R-.55),.03,plaster);rod(pol(2.3,b.a,b.y-R-.55),pol(2.3,b.a,b.y-R-.24),.03,plaster);
+ const t=pol(RP,b.a,b.y-R-.55);b.ring||(b.ring=1)});
+{const pts=[];for(let i=0;i<=40;i++)pts.push(pol(RP,mix(bars[0].a-.5,bars[N-1].a+.5,i/40),mix(bars[0].y+.4*DY,bars[N-1].y-.4*DY,i/40)-R-.55));put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),80,.045,8),plaster)}
+
+/* everything that never moves becomes one mesh for each material */
+{const sets=new Map();for(const o of still){o.updateMatrix();const g=o.geometry.clone().applyMatrix4(o.matrix),k=sets.get(o.material)||{p:[],n:[],i:[],c:0};sets.set(o.material,k);k.p.push(g.attributes.position.array);k.n.push(g.attributes.normal.array);k.i.push(Array.from(g.index.array,x=>x+k.c));k.c+=g.attributes.position.count;scene.remove(o);o.geometry.dispose()}
+ for(const[m,k]of sets){const g=new THREE.BufferGeometry(),join=a=>{const o=new Float32Array(k.c*3);let j=0;for(const x of a){o.set(x,j);j+=x.length}return new THREE.BufferAttribute(o,3)};g.setAttribute('position',join(k.p));g.setAttribute('normal',join(k.n));g.setIndex(k.i.flat());const o=new THREE.Mesh(g,m);o.castShadow=o.receiveShadow=true;scene.add(o)}}
+
+/* ---------- glass marbles: real ribbons inside a bent ray ---------- */
+const theme={bg1:{value:new Color()},bg2:{value:new Color()},lum:{value:1}};
+const glass=(a,b)=>new THREE.ShaderMaterial({uniforms:{a:{value:new Color(a)},b:{value:new Color(b)},...theme},vertexShader:`varying vec3 p,ro;void main(){p=position;ro=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position*${R.toFixed(3)},1.);}`,
+fragmentShader:`varying vec3 p,ro;uniform vec3 a,b,bg1,bg2;uniform float lum;uniform mat4 modelMatrix;
+vec3 room(vec3 d){vec3 c=mix(bg2,bg1,smoothstep(-.7,.9,d.y));vec3 l=normalize(vec3(-.42,.75,.55));float s=dot(d,l);c+=vec3(1.,.97,.92)*lum*(smoothstep(.90,.94,s)*2.6+.35*smoothstep(.3,1.,s));float w=smoothstep(.86,.90,dot(d,normalize(vec3(.8,.25,.55))));return c+vec3(1.,.9,.8)*w*.8*lum;}
+void main(){vec3 n=normalize(p),o=ro/${R.toFixed(3)},d=normalize(n-o);mat3 m=mat3(modelMatrix);float f=.04+.96*pow(1.-clamp(dot(-d,n),0.,1.),5.);vec3 r=refract(d,n,1./1.5);float L=-2.*dot(n,r),h=L/38.,jit=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 c=vec3(0.);float k=0.;
+for(int i=0;i<38;i++){vec3 q=n+r*(float(i)+jit)*h;float z=length(q.xz);if(length(q*vec3(1.,.74,1.))<.58&&z<.45){float g=atan(q.z,q.x)+q.y*3.4,e=abs(sin(g*1.5))*z,w=1.-smoothstep(.022,.055,e);float id=mod(floor(g*1.5/3.14159+.5),3.);vec3 t=id<.5?a:id<1.5?b:vec3(1.,.97,.92);t*=.62+.38*smoothstep(-.8,.8,(m*q).y);float al=w*(1.-k)*min(1.,h*17.);c+=t*al;k+=al;}}
+vec3 e=n+r*L,x=refract(r,-normalize(e),1.5);if(dot(x,x)<.01)x=reflect(r,-normalize(e));vec3 back=room(normalize(m*x))*mix(vec3(1.),a+.35,.30);back*=mix(.55,1.05,smoothstep(0.,.9,dot(-d,n)));c=c*(.55+.55*lum)+back*(1.-k);c=mix(c,room(normalize(m*reflect(d,n))),f);gl_FragColor=vec4(c,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`});
+const DYES=[['#1b4dff','#22d3c5'],['#e0123f','#ffd23f'],['#0a9d58','#c6f432'],['#7a28ff','#ff6ad5'],['#00a3d9','#ffffff'],['#ff3d00','#3b1bd6']];
+const ballG=new THREE.SphereGeometry(1,48,32),shG=new THREE.SphereGeometry(R,20,14),shM=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
+const balls=[];
+function ball(s,drop=0){const d=DYES[balls.length%DYES.length],o=new THREE.Mesh(ballG,glass(...d)),h=new THREE.Mesh(shG,shM);h.castShadow=true;o.frustumCulled=false;h.frustumCulled=false;scene.add(o,h);o.quaternion.set(Math.random()-.5,Math.random()-.5,Math.random()-.5,1).normalize();const b={o,h,s,v:LIFT,q:o.quaternion.clone(),drop,vy:0,wait:0};balls.push(b);return b}
+
+/* ---------- rolling ---------- */
+let time=0,laps=0,turned=0,free=true;const SG=LEN-DS*2,TOPS=HI-LO,START=(()=>{let i=floor(TOPS/DS);while(S[i].fix)i++;return i*DS+.5})();
+const omega=LIFT/PITCH;                                          // turns of the screw each second
+const ringQ=[];
+function step(dt){time+=dt;const t0=floor(turned);turned+=omega*dt;const open=floor(turned)>t0;let let1=open;
+ const live=balls.filter(b=>!b.drop).sort((p,q)=>q.s-p.s);
+ for(const b of balls)if(b.drop){b.vy-=G*dt;b.drop+=b.vy*dt;if(b.drop<=0){if(b.vy<-1.4){b.vy*=-.32;b.drop=.001}else b.drop=0}}
+ for(const b of live){const i=min(M-1,floor(b.s/DS));b.v=speed(b.v,i,dt);const was=b.s;b.s+=b.v*dt;
+  for(const r of bars)if(was<r.s&&b.s>=r.s){r.hit=0;ringQ.push(r.i)}
+  if(b.s>=SG){if(let1){let1=false;b.s=0;b.v=LIFT;laps++}else{b.s=SG;b.v=0}}}
+ for(let k=0;k<2;k++)for(let i=0;i<live.length;i++){const f=live[i],b=live[(i+1)%live.length];if(f===b)break;let gap=f.s-b.s;if(gap<0)gap+=LEN;const e=S[min(M-1,floor(b.s/DS))];if(gap<2*R&&!e.fix){b.s-=2*R-gap;if(b.s<0)b.s=0;if(b.v>f.v){const u=b.v;b.v=mix(u,f.v,.85);if(!S[min(M-1,floor(f.s/DS))].fix&&f.s<SG-.01)f.v=mix(f.v,u,.75)}}}
+}
+const T1=v3(),U1=v3(),X1=v3(),dq=new Quaternion();
+function place(b,ds){const f=b.s/DS,i=floor(f),k=f-i,p=at(i),q=at(i+1);b.o.position.copy(p.p).lerp(q.p,i===M-1?0:k);b.o.position.y+=b.drop;
+ T1.copy(p.t);U1.copy(p.u);X1.crossVectors(U1,T1);if(p.kind!==1&&ds>0){dq.setFromAxisAngle(X1,ds/R);b.q.premultiply(dq).normalize()}b.o.quaternion.copy(b.q);b.h.position.copy(b.o.position)}
+
+/* ---------- hands ---------- */
+const view={yaw:.0,pitch:.20,zoom:1,Y:.0,P:.20,Z:1},home=v3(0,5.95,0),ptr=new Map();let moved=0,pinch=0,downAt=0,riding=null,rideK=0,paused=matchMedia('(prefers-reduced-motion:reduce)').matches;
+cv.addEventListener('pointerdown',e=>{if(e.isPrimary)ptr.clear();ptr.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId)}catch(_){}if(ptr.size===1){moved=0;downAt=performance.now()}pinch=0});
+cv.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.hypot(dx,dy);
+ if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)view.zoom=clamp(view.zoom*pinch/d,.28,1.5);pinch=d;return}
+ view.yaw+=dx*.0065;view.pitch=clamp(view.pitch+dy*.005,-.05,1.25)});
+const lift=e=>{if(!ptr.delete(e.pointerId))return;pinch=0;if(e.type==='pointerup'&&!ptr.size&&moved<10&&performance.now()-downAt<400)dropIn()};
+for(const k of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(k,lift);
+const off=()=>{ptr.clear();pinch=0};addEventListener('blur',off);
+for(const k of['touchstart','touchmove'])cv.addEventListener(k,e=>e.preventDefault(),{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();view.zoom=clamp(view.zoom*exp(e.deltaY*.001),.28,1.5)},{passive:false});
+cv.addEventListener('keydown',e=>{const k={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key];if(k){view.yaw+=k[0];view.pitch=clamp(view.pitch+k[1],-.05,1.25)}else if(e.key==='+'||e.key==='=')view.zoom=max(.28,view.zoom*.88);else if(e.key==='-')view.zoom=min(1.5,view.zoom*1.13);else if(e.key===' '||e.key==='Enter')dropIn();else return;e.preventDefault()});
+const line=()=>say(riding?'Drag to look around':paused?'Paused':balls.length>=MAX?'Full. Drag to turn it':'Drag to turn it. Tap to drop a marble');
+function dropIn(){if(paused)$('stop').click();if(balls.length>=MAX||riding)return;if(balls.some(b=>b.drop>.6||(!b.drop&&abs(b.s-START)<2*R+.1))){return}const b=ball(START,2.2);b.v=.8;$('add').disabled=balls.length>=MAX;if(balls.length>=MAX)$('add').textContent='Full';line()}
+$('add').onclick=()=>{if(riding)$('ride').click();dropIn()};
+$('ride').onclick=()=>{riding=riding?null:balls.filter(b=>!b.drop).sort((p,q)=>abs(p.s-START-3)-abs(q.s-START-3))[0];view.yaw=riding?0:view.yaw;if(!riding){view.yaw=view.Y=0;view.pitch=.2}else view.pitch=.2;$('ride').setAttribute('aria-pressed',!!riding);$('ride').textContent=riding?'Get off':'Ride';line()};
+$('stop').onclick=()=>{paused=!paused;$('stop').textContent=paused?'Play':'Pause';$('stop').setAttribute('aria-pressed',paused);line()};
+
+/* ---------- chimes, off until asked ---------- */
+let ac=null,on=false,out;const NOTES=[523.25,587.33,659.25,783.99,880,1046.5,1174.66].reverse();
+function chime(i){if(!on||!ac)return;const t=ac.currentTime;[[1,.16,1.6],[2.76,.05,.7],[5.4,.02,.3]].forEach(([m,g,d])=>{const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=NOTES[i]*m;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.004);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v).connect(out);o.start(t);o.stop(t+d+.05)})}
+$('snd').onclick=()=>{on=!on;$('snd').setAttribute('aria-pressed',on);$('snd').textContent=on?'Mute':'Sound';if(on){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(!out){out=ac.createGain();out.gain.value=.7;out.connect(ac.destination)}ac.resume();chime(3)}catch(e){on=false}}};
+
+/* ---------- light and size ---------- */
+function room(){const c=getComputedStyle(document.documentElement),g=n=>new Color(c.getPropertyValue(n).trim()),dark=c.colorScheme==='dark';theme.bg1.value.copy(g('--c1'));theme.bg2.value.copy(g(dark?'--c3':'--c2'));theme.lum.value=dark?.75:1;
+ sun.intensity=dark?1.05:2.5;sun.color.set(dark?0xffb0c4:0xfff1de);hemi.intensity=dark?.35:.75;hemi.color.set(dark?0xc58cff:0xffffff);hemi.groundColor.copy(g('--c1').lerp(new Color(1,1,1),.35));lamp.intensity=dark?60:0;floorM.opacity=dark?.55:.32;floorM.color.set(dark?0x0a0008:0x6a1a00);
+ const e=new THREE.Scene(),w=new THREE.Mesh(new THREE.SphereGeometry(20,24,16),new THREE.MeshBasicMaterial({color:g('--c2').lerp(new Color(1,.86,.70),dark?.12:.55),side:THREE.BackSide}));e.add(w);const box=(x,y,z,s,k)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(...s),new THREE.MeshBasicMaterial({color:new Color(1,.95,.88).multiplyScalar(k)}));m.position.set(x,y,z);m.lookAt(0,0,0);e.add(m)};const q=dark?.5:1;box(-7,9,8,[7,7,.2],9*q);box(9,3,6,[2,9,.2],6*q);box(0,14,0,[9,9,.2],3*q);box(-9,2,-8,[3,8,.2],3*q);
+ const pm=new THREE.PMREMGenerator(gl);scene.environment?.dispose?.();scene.environment=pm.fromScene(e,.03).texture;scene.environmentIntensity=dark?.6:.75;pm.dispose()}
+room();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',room);new MutationObserver(room).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+let vw=0,vh=0,dist=30;function size(){const w=cv.clientWidth,h=cv.clientHeight;if(w===vw&&h===vh)return;vw=w;vh=h;gl.setPixelRatio(min(devicePixelRatio||1,2));gl.setSize(w,h,false);eye.aspect=w/h;const t=Math.tan(PI/12);dist=max(3.95/(t*eye.aspect),7.9/t);eye.updateProjectionMatrix()}
+
+/* ---------- every frame ---------- */
+const E=v3(),L=v3(),Uu=v3(0,1,0),e2=v3(),l2=v3(),u2=v3(),rq=v3(0,1,0),rp=v3(),rl=v3();let rideNew=false,last=0;
+function camera(dt){const k=1-exp(-9*dt);view.Y+=(view.yaw-view.Y)*k;view.P+=(view.pitch-view.P)*k;view.Z+=(view.zoom-view.Z)*k;
+ rideK=clamp(rideK+(riding?dt:-dt)/1.1,0,1);const w=ease(rideK),yaw=riding?0:view.Y,P=riding?.2:view.P,d=dist*(riding?1:view.Z);
+ E.set(sin(-yaw)*cos(P),sin(P),cos(-yaw)*cos(P)).multiplyScalar(d).add(home);L.copy(home);
+ if(!riding&&view.Z<.75)L.y=E.y=0,L.y=home.y,E.y=home.y+sin(P)*d;Uu.set(0,1,0);
+ if(riding||rideK>0){const b=riding||camera.b;camera.b=b;const f=b.s/DS,i=floor(f),s=at(i),inLift=s.kind===1||b.s<START;
+  /* rails: from behind. Lift and hops: from the side. Bowl: from above */
+  const m=cam[i],ang=Math.atan2(m.z,m.x),air=s.kind===3||at(i+20).kind===3||at((i-14+M)%M).kind===3||i>OVER-120&&i<OVER+150;
+  if(inLift){e2.copy(b.o.position).addScaledVector(pol(1,A0,0),3.4).add(v3(1.3,.9,0));l2.copy(b.o.position);u2.set(0,1,0)}
+  else if(s.kind===2||at(min(i+40,M-1)).kind===2){e2.copy(pol(CR+2.1,AF+.12,YF+2.5));l2.copy(b.o.position).lerp(v3(C.x,YF-.3,C.z),.6);u2.set(0,1,0)}
+  else if(air){e2.copy(pol(Math.hypot(m.x,m.z)+3.6,ang-.38,m.y+(s.kind===3?1:1.6)));l2.copy(cam[(i+16)%M]);u2.set(0,1,0)}
+  else{/* behind and outside the bend, always the right way up */const q=cam[max(i-80,floor(START/DS))],f=Math.atan2(q.z,q.x);e2.copy(pol(max(3.9,Math.hypot(q.x,q.z)+1.5),f,q.y+1.25));l2.copy(cam[(i+22)%M]);u2.set(0,1,0)}
+  const c=riding?1-exp(-5*dt):0;if(rideNew||rp.lengthSq()===0){rp.copy(e2);rl.copy(l2);rq.copy(u2);rideNew=false}else{rp.lerp(e2,c);rl.lerp(l2,1-exp(-9*dt));rq.lerp(u2,c).normalize()}
+  const q=v3().subVectors(rp,rl);if(riding){q.applyAxisAngle(rq,-view.Y);q.applyAxisAngle(v3().crossVectors(rq,q).normalize(),-(view.P-.2)*.8)}
+  E.lerp(q.add(rl),w);L.lerp(rl,w);Uu.lerp(rq,w).normalize()}else rp.set(0,0,0);
+ const fv=mix(30,56,w);if(abs(fv-eye.fov)>.01){eye.fov=fv;eye.updateProjectionMatrix()}eye.position.copy(E);eye.up.copy(Uu);eye.lookAt(L)}
+let acc=0;const H=1/240;
+function frame(dt){if(!paused){acc=min(acc+dt,.1);const was=balls.map(b=>b.s);while(acc>=H){step(H);acc-=H}balls.forEach((b,i)=>{const d=b.s-(was[i]??b.s);place(b,max(0,d))})}
+ for(const i of ringQ.splice(0))chime(i);for(const b of bars){b.hit+=paused?0:dt;const k=exp(-b.hit*5);b.m.emissiveIntensity=k*1.5;b.g.position.y=b.y0-.055*sin(b.hit*26)*exp(-b.hit*7)}
+ screw.rotation.y=-A0+turned%1*TAU;}
+/* the screw's blade passes the marble's side at the height of the marble's foot */
+function loop(t){requestAnimationFrame(loop);const dt=min(.05,(t-last)/1000||0);last=t;if(document.hidden||window.__hold)return;size();frame(dt);camera(dt);gl.render(scene,eye)}
+/* seven to begin with, spread round the track */
+{const f=.06;for(let i=0;i<7;i++){const s=START+1+i*(LEN-START-14)/6.2;ball(min(s,LEN-6)).v=1.5}for(let i=0;i<240*6;i++)step(H);ringQ.length=0;balls.forEach(b=>place(b,0));for(const b of bars)b.hit=9}
+$('nav').hidden=false;if(paused){$('stop').textContent='Play';$('stop').setAttribute('aria-pressed',true)}line();size();
+addEventListener('visibilitychange',()=>{last=performance.now()});
+window.tower={get s(){const o=balls.filter(b=>!b.drop).map(b=>b.s).sort((a,b)=>a-b);return{gap:+min(...o.map((x,i)=>(o[(i+1)%o.length]-x+LEN)%LEN||LEN)).toFixed(2),tri:gl.info.render.triangles,calls:gl.info.render.calls,n:balls.length,laps,LEN,kinds:balls.map(b=>at(floor(b.s/DS)).kind),v:balls.map(b=>+b.v.toFixed(2)),pos:balls.map(b=>+b.s.toFixed(1)),yaw:view.yaw,riding:!!riding}},S,view,balls,step,
+ shot(o={}){size();for(let i=0;i<(o.run||0)*60;i++){frame(1/60);camera(1/60)}Object.assign(view,o.view||{});view.Y=view.yaw;view.P=view.pitch;view.Z=view.zoom;camera(o.dt??2);gl.render(scene,eye)}};
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

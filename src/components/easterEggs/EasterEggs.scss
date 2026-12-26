@@ -1,0 +1,137 @@
+.egg {
+  display: block;
+  width: 56px;
+  height: 64px;
+  margin: 0 auto 0.5rem;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  svg {
+    display: block;
+    width: 40px;
+    height: 50px;
+    margin: 3px auto;
+    overflow: visible;
+    transform-origin: 50% 95%;
+  }
+
+  &:focus-visible,
+  &.wave-button:focus-visible {
+    outline: 3px solid #3f51b5;
+    border-radius: 12px;
+  }
+}
+
+.egg-crack {
+  fill: none;
+  stroke: #4a1c0c;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.egg-glow {
+  fill: #ffb347;
+  opacity: 0;
+}
+
+.egg-1 .one,
+.egg-2 .one,
+.egg-2 .two {
+  opacity: 1;
+}
+
+.egg-1 svg,
+.egg-2 svg {
+  animation: egg-rock 0.5s ease-out;
+}
+
+.egg-3 {
+  .eggTop {
+    transform-origin: 90% 50%;
+    animation: egg-open 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  }
+
+  .egg-glow {
+    transform-origin: 24px 31px;
+    animation: egg-glow 0.7s ease-out forwards;
+  }
+}
+
+@keyframes egg-rock {
+  20% {
+    transform: rotate(-11deg);
+  }
+  45% {
+    transform: rotate(8deg);
+  }
+  70% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes egg-open {
+  to {
+    transform: translate(9px, -13px) rotate(38deg);
+  }
+}
+
+@keyframes egg-glow {
+  to {
+    opacity: 0.9;
+    transform: scale(1.5);
+  }
+}
+
+.wave-button {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: 3px solid #3f51b5;
+    border-radius: 12px;
+  }
+}
+
+.egg-marble {
+  position: fixed;
+  z-index: 9999;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+      circle at 34% 28%,
+      #fff 0 9%,
+      rgba(255, 255, 255, 0) 24%
+    ),
+    conic-gradient(
+      from 20deg,
+      #1b4dff,
+      #22d3c5 22%,
+      #fff 30%,
+      #ff7a2b 44%,
+      #1b4dff 62%,
+      #22d3c5 84%,
+      #1b4dff
+    );
+  box-shadow: inset -3px -4px 7px rgba(20, 10, 60, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .egg * {
+    animation: none !important;
+  }
+}
