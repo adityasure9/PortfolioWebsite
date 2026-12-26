@@ -105,7 +105,7 @@ const MAKE={
 /* flap speed, flap size, tilt P, size | height, silver, bob, droop | neck pivot xyz, how far the head turns | camera height, distance, pitch, touch radius */
 const GAIN={ash:1,egg:1,chick:1,young:.42,adult:.95,old:.44};
 const ST={
- ash:{s0:[0,0,0,1],s1:[0,0,0,0],s2:[0,0,0,0],cam:[-.75,.86,.0,4.2],hint:'Its ash. Drag to turn it',glow:SEA+.3},
+ ash:{s0:[0,0,0,1],s1:[0,0,0,0],s2:[0,0,0,0],cam:[-.75,.86,.0,4.2],hint:'Its ash. Drag through the stars, or tap them',glow:SEA+.3},
  egg:{s0:[0,0,0,1],s1:[0,0,0,0],s2:[0,0,0,0],cam:[-2.35,.60,.13,1.9],hint:'Drag to turn it. Tap it until it cracks',glow:EY},
  chick:{s0:[9,.7,0,1],s1:[0,0,0,0],s2:[0,SEA+2.1,0,1],cam:[-2.15,.56,.10,1.9],hint:'Push it over, it comes back up. Tap, it hops',glow:SEA+2},
  young:{s0:[1.7,.42,.62,.86],s1:[.15,0,.05,.05],s2:[0,.55,.45,.8],cam:[-.35,.70,.04,2.3],hint:'Drag to turn it. Tap for a barrel roll',glow:.3},
@@ -254,6 +254,8 @@ const rip=Array.from({length:6},()=>[0,0,-99,0]);let ripI=0,bursts=[];
 const FX=36,FY=64,net=new Float32Array(FX*FY*4),out=new Float32Array(FX*FY*2);let stir=0;
 function push(x0,y0,x1,y1,k){const w=cv.clientWidth,h=cv.clientHeight,R0=Math.min(120,w*.2+36),sx=x1-x0,sy=y1-y0,q=sx*sx+sy*sy||1e-6,vm=h*.25*Math.min(1,k*1.2);if(q<.01)return;stir=5;for(let j=0;j<FY;j++){const y=(j+.5)/FY*h;if(y<Math.min(y0,y1)-R0||y>Math.max(y0,y1)+R0)continue;for(let i=0;i<FX;i++){const x=(i+.5)/FX*w,t=clamp(((x-x0)*sx+(y-y0)*sy)/q,0,1),d=Math.hypot(x-x0-sx*t,y-y0-sy*t);if(d>R0)continue;const g=(1-ss(0,R0,d))**2*5.4*k,o=(j*FX+i)*4;let a=net[o+2]+sx*g,b=net[o+3]+sy*g;const v=Math.hypot(a,b);if(v>vm){a*=vm/v;b*=vm/v}net[o+2]=a;net[o+3]=b}}}
 function coast(dt){if(stir<=0)return;stir-=dt;const a=Math.exp(-2.3*dt),b=Math.exp(-dt),c=(b-a)/1.3,w=2/cv.clientWidth,h=-2/cv.clientHeight;for(let i=0;i<FX*FY;i++){const o=i*4,j=((FY-1-(i/FX|0))*FX+i%FX)*2;net[o]=net[o]*b+net[o+2]*c;net[o+1]=net[o+1]*b+net[o+3]*c;net[o+2]*=a;net[o+3]*=a;out[j]=net[o]*w;out[j+1]=net[o+1]*h}if(stir<=0){net.fill(0);out.fill(0)}}
+/* a tap in the ash: the stars near the finger jump away from it, then drift home */
+function shock(x0,y0){const w=cv.clientWidth,h=cv.clientHeight,R0=Math.min(260,w*.5);stir=5;for(let j=0;j<FY;j++)for(let i=0;i<FX;i++){const dx=(i+.5)/FX*w-x0,dy=(j+.5)/FY*h-y0,d=Math.hypot(dx,dy)||1;if(d>R0)continue;const g=(1-ss(0,R0,d))*ss(0,26,d)*h*.30,o=(j*FX+i)*4;net[o+2]+=dx/d*g;net[o+3]+=dy/d*g}}
 const ripple=(x,z,a)=>{rip[ripI++%6]=[x,z,T,a]},burst=(o,power,n,from,spread)=>{bursts.push({o,power,n,from,spread:spread||.05,t:0});if(bursts.length>7)bursts.shift()};
 const now=()=>K>0?nxt:cur;
 function go(s,st,d){if(K>0)cur=K>.5?nxt:cur;if(s===cur){K=0;nxt=cur;ui();return}nxt=s;style=st;dur=d;K=.0001;taps=0;X.phi=Math.round(X.phi/TAU)*TAU;X.th=0;X.back=1;if(s!=='egg'||cur!=='egg')crack=s==='egg'?0:crack;ui();
@@ -268,7 +270,7 @@ function react(){const s=now();if(K>0&&K<.7)return;
  else if(s==='young'){X.rollT+=TAU*(Math.random()<.5?-1:1);burst(null,1.1,350,'young',.6);sound('young')}
  else if(s==='adult'){X.flash=.28;burst(null,1.3,700,'adult',.9);sound('cry')}
  else if(s==='old'){taps++;burst(null,.8,500,'old',.9);sound('old');if(taps>=4){queue=[];go('ash',0,5.2)}}
- else if(s==='ash'){X.phi+=.7;X.flash=.25;sound('grow')}}
+ else if(s==='ash'){const q=project(pivot('ash'));shock((q[0]+1)/2*cv.clientWidth,(1-q[1])/2*cv.clientHeight);sound('star')}}
 const HINT=$('h'),BT=$('b'),chips=[...document.querySelectorAll('#st button')];
 function ui(){const s=now();for(const b of chips)b.setAttribute('aria-pressed',b.dataset.g===s);BT.textContent=s==='ash'?'Bring it back':'Burn it down';HINT.textContent=ST[s].hint}
 for(const b of chips)b.onclick=()=>{queue=[];const s=b.dataset.g,c=now();if(s===c&&K===0){react();return}if(s==='ash'){if(c!=='ash')go('ash',0,5.2);return}go(s,c==='egg'&&s!=='old'?2:c==='ash'||s==='egg'?1:3,c==='ash'||s==='egg'?2.8:2.2)};
@@ -286,9 +288,9 @@ cv.addEventListener('pointermove',e=>{const n=ndc(e),o=ps.get(e.pointerId);
  if(!o){if(e.pointerType==='mouse'&&!ps.size){ptr=n;if(hov)push(...hov,e.clientX,e.clientY,.45);hov=[e.clientX,e.clientY]}return}
  const dx=e.clientX-o[0],dy=e.clientY-o[1];ps.set(e.pointerId,[e.clientX,e.clientY]);
  if(ps.size===2){const[a,b]=[...ps.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pin)zoom(pin/d);pin=d;return}if(mode==='pinch')return;moved+=Math.hypot(dx,dy);ptr=n;rest=0;X.back=0;
- X.phi+=dx*PER;X.th+=dy*PER;if(nestle(now()))X.th=clamp(X.th,-.62,.62);});
+ if(now()==='ash')push(o[0],o[1],e.clientX,e.clientY,.9);X.phi+=dx*PER;X.th+=dy*PER;if(nestle(now()))X.th=clamp(X.th,-.62,.62);});
 const up=e=>{if(!ps.delete(e.pointerId))return;pin=0;if(ps.size)return;const n=ndc(e),was=mode;mode='';rest=0;if(e.pointerType!=='mouse')setTimeout(()=>{if(!ps.size)ptr=null},900);if(nestle(now())){X.th=0;X.back=1}if(was!=='spin'||e.type!=='pointerup')return;
- if(moved<12&&performance.now()-t0<420){if(hits(n))react();else{const s=seaAt(n);if(s){ripple(...s,1.2);burst([s[0],SEA+.05,s[1]],2.0,420,null,.05);sound('drop')}else{const d=ray(...n);burst(cam.eye.map((v,i)=>v+d[i]*cam.D*1.1),3.0,900,null,.05);sound('star')}}}};
+ if(moved<12&&performance.now()-t0<420){if(now()==='ash'&&K===0){const b=cv.getBoundingClientRect();shock(e.clientX-b.left,e.clientY-b.top);sound('star')}else if(hits(n))react();else{const s=seaAt(n);if(s){ripple(...s,1.2);burst([s[0],SEA+.05,s[1]],2.0,420,null,.05);sound('drop')}else{const d=ray(...n);burst(cam.eye.map((v,i)=>v+d[i]*cam.D*1.1),3.0,900,null,.05);sound('star')}}}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',e=>{if(ps.has(e.pointerId))up(e)});const drop=()=>{ps.clear();mode='';pin=0;ptr=null};addEventListener('blur',drop);document.addEventListener('visibilitychange',drop);cv.addEventListener('pointerleave',()=>{if(!ps.size)ptr=hov=null});
 for(const t of['touchstart','touchmove'])cv.addEventListener(t,e=>e.preventDefault(),{passive:false}); // stop the app around the page from taking the drag
 const zoom=k=>C.z=clamp(C.z*k,.42,1.7);
